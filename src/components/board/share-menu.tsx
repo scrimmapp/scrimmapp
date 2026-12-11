@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Share2, Mail, MessageCircle, MessageSquare, Link2 } from "lucide-react";
+import { Share2, Mail, MessageCircle, MessageSquare, Link2, QrCode } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { QrShareDialog } from "@/components/board/qr-share-dialog";
 import { cn } from "@/lib/cn";
 
 // No brand icon ships in this lucide-react version, so Facebook gets a small inline mark
@@ -28,6 +29,7 @@ export function ShareMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const showToast = useToast();
 
@@ -117,6 +119,19 @@ export function ShareMenu({
             transition={{ type: "spring", stiffness: 460, damping: 32 }}
             className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-card border border-rule bg-surface p-1.5 shadow-lg"
           >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpen(false);
+                setQrOpen(true);
+              }}
+              className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-[12px] font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            >
+              <QrCode size={14} strokeWidth={2.2} />
+              QR code
+            </button>
             {links.map((l) => (
               <a
                 key={l.key}
@@ -147,6 +162,7 @@ export function ShareMenu({
           </motion.div>
         )}
       </AnimatePresence>
+      <QrShareDialog open={qrOpen} onClose={() => setQrOpen(false)} url={url} title={title} />
     </div>
   );
 }

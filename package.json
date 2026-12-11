@@ -27,6 +27,7 @@
     "postgres": "^3.4.9",
     "posthog-js": "^1.426.3",
     "posthog-node": "^5.51.6",
+    "qrcode": "^1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "resend": "^6.24.0"
@@ -35,6 +36,7 @@
     "@electric-sql/pglite": "^0.5.5",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.10",
