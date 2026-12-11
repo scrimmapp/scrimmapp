@@ -14,5 +14,6 @@ export const coachTeams = pgTable("coach_teams", {
   ageGroup: text("age_group").notNull(),
   level: programLevelEnum("level").notNull(),
   subLevel: text("sub_level").notNull(),
+  homeCity: text("home_city"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

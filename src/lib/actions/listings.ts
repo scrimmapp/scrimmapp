@@ -28,6 +28,7 @@ function readListingText(formData: FormData) {
     date: text("date"),
     subLevel: text("subLevel"),
     fieldNumber: text("fieldNumber"),
+    homeCity: text("homeCity"),
     notes: text("notes"),
     homeColor: text("homeColor"),
     awayColor: text("awayColor"),
@@ -43,6 +44,7 @@ function readListingText(formData: FormData) {
       [fields.date, 10],
       [fields.subLevel, MAX_LEN.short],
       [fields.fieldNumber, MAX_LEN.short],
+      [fields.homeCity, MAX_LEN.short],
       [fields.homeColor, MAX_LEN.short],
       [fields.awayColor, MAX_LEN.short],
     ])
@@ -53,7 +55,7 @@ function readListingText(formData: FormData) {
     return { error: `Notes can be up to ${MAX_LEN.notes} characters.` } as const;
   }
   // subLevel is free text now that "Other" lets coaches type a league, and shows on the board.
-  const publicText = [fields.teamName, fields.subLevel, fields.fieldNumber, fields.notes, fields.homeColor, fields.awayColor];
+  const publicText = [fields.teamName, fields.subLevel, fields.fieldNumber, fields.homeCity, fields.notes, fields.homeColor, fields.awayColor];
   if (publicText.some(containsProfanity)) {
     return { error: "That listing contains language that isn't allowed here." } as const;
   }
@@ -70,7 +72,7 @@ export async function createListingAction(formData: FormData): Promise<{ error?:
 
   const parsed = readListingText(formData);
   if ("error" in parsed) return parsed;
-  const { teamName, location, date, subLevel, fieldNumber, notes, homeColor, awayColor } = parsed.fields;
+  const { teamName, location, date, subLevel, fieldNumber, homeCity, notes, homeColor, awayColor } = parsed.fields;
 
   await db.insert(listings).values({
     ownerId: user.id,
@@ -85,6 +87,7 @@ export async function createListingAction(formData: FormData): Promise<{ error?:
     venueId: null,
     locationText: location,
     fieldNumber: fieldNumber || null,
+    homeCity: homeCity || null,
     travelRadiusMiles: travelRadiusToDb(formData.get("travelRadius") as TravelRadius),
     isHosting: formData.get("isHosting") === "on",
     hasRef: formData.get("refFee") !== "No Ref",
@@ -93,6 +96,8 @@ export async function createListingAction(formData: FormData): Promise<{ error?:
     hydrationStation: formData.get("hydrationStation") === "on",
     canopiesForOpponent: formData.get("canopiesForOpponent") === "on",
     isRecorded: formData.get("isRecorded") === "on",
+    lightsAvailable: formData.get("lightsAvailable") === "on",
+    athleticTrainer: formData.get("athleticTrainer") === "on",
     homeColor: homeColor || null,
     awayColor: awayColor || null,
     notes: notes || null,
@@ -114,7 +119,7 @@ export async function updateListingAction(id: string, formData: FormData): Promi
 
   const parsed = readListingText(formData);
   if ("error" in parsed) return parsed;
-  const { teamName, location, date, subLevel, fieldNumber, notes, homeColor, awayColor } = parsed.fields;
+  const { teamName, location, date, subLevel, fieldNumber, homeCity, notes, homeColor, awayColor } = parsed.fields;
 
   await db
     .update(listings)
@@ -129,6 +134,7 @@ export async function updateListingAction(id: string, formData: FormData): Promi
       timeWindow: timeWindowToDb(formData.get("time") as TimeWindow),
       locationText: location,
       fieldNumber: fieldNumber || null,
+      homeCity: homeCity || null,
       travelRadiusMiles: travelRadiusToDb(formData.get("travelRadius") as TravelRadius),
       isHosting: formData.get("isHosting") === "on",
       hasRef: formData.get("refFee") !== "No Ref",
@@ -137,6 +143,8 @@ export async function updateListingAction(id: string, formData: FormData): Promi
       hydrationStation: formData.get("hydrationStation") === "on",
       canopiesForOpponent: formData.get("canopiesForOpponent") === "on",
       isRecorded: formData.get("isRecorded") === "on",
+      lightsAvailable: formData.get("lightsAvailable") === "on",
+      athleticTrainer: formData.get("athleticTrainer") === "on",
       homeColor: homeColor || null,
       awayColor: awayColor || null,
       notes: notes || null,

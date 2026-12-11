@@ -24,6 +24,9 @@ export const listings = pgTable("listings", {
   // 10+ field sports complex needs a specific field/pitch number too, per Javi: without this,
   // coaches and refs waste time guessing which field their match is on within a huge complex.
   fieldNumber: text("field_number"),
+  // The posting team's city, copied from their saved team. Shown when the listing has no
+  // field yet (an away team, or a host still securing one) so opponents still see roughly where.
+  homeCity: text("home_city"),
   travelRadiusMiles: integer("travel_radius_miles").notNull(),
   isHosting: boolean("is_hosting").notNull().default(false),
   hasRef: boolean("has_ref").notNull().default(false),
@@ -32,6 +35,8 @@ export const listings = pgTable("listings", {
   hydrationStation: boolean("hydration_station").notNull().default(false),
   canopiesForOpponent: boolean("canopies_for_opponent").notNull().default(false),
   isRecorded: boolean("is_recorded").notNull().default(false),
+  lightsAvailable: boolean("lights_available").notNull().default(false),
+  athleticTrainer: boolean("athletic_trainer").notNull().default(false),
   matchFormat: text("match_format"),
   // Simple free-text rather than a color picker/enum, per Javi: "Home (light colors) / Away
   // (dark colors)" is meant as a quick heads-up so two teams don't both show up in white, not

@@ -194,6 +194,9 @@ export function EditListingDialog({
           <Field label="Field / pitch # (optional)" htmlFor="edit-fieldNumber">
             <Input id="edit-fieldNumber" name="fieldNumber" defaultValue={listing.fieldNumber} placeholder="e.g. Stadium Pitch, Field 15" />
           </Field>
+          <Field label="Home city" htmlFor="edit-homeCity">
+            <Input id="edit-homeCity" name="homeCity" defaultValue={listing.homeCity} placeholder="e.g. Irvine" />
+          </Field>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -247,6 +250,14 @@ export function EditListingDialog({
             <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-ink-2">
               <Checkbox name="isRecorded" defaultChecked={listing.isRecorded} />
               Game is recorded
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-ink-2">
+              <Checkbox name="lightsAvailable" defaultChecked={listing.lightsAvailable} />
+              Lights available
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-ink-2">
+              <Checkbox name="athleticTrainer" defaultChecked={listing.athleticTrainer} />
+              Athletic trainer on-site
             </label>
           </div>
         </div>

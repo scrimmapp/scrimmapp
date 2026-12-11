@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getListingById, getListingWithCoachById, listCommentsForListing } from "@/db/queries";
 import { listingToDisplay } from "@/db/mappers";
 import { jsonLdString, pageMetadata, siteUrl } from "@/lib/seo";
-import { LOCATION_TBD_VALUE } from "@/lib/taxonomy";
+import { hasNoField } from "@/lib/listing-place";
 import type { Comment } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/listings/[id]">): Promise<Metadata> {
@@ -22,7 +22,9 @@ export async function generateMetadata({ params }: PageProps<"/listings/[id]">):
 
   const listing = listingToDisplay(row);
   const title = `${listing.teamName}: ${listing.gender} ${listing.age} ${listing.level} Scrimmage | ScrimmApp`;
-  const where = listing.location === LOCATION_TBD_VALUE ? "in Southern California (field TBD)" : `near ${listing.location}`;
+  const where = hasNoField(listing)
+    ? `${listing.homeCity ? `from ${listing.homeCity}` : "in Southern California"} (${listing.isHosting ? "field TBD" : "willing to travel"})`
+    : `near ${listing.location}`;
   const description = `${listing.teamName} is looking for a ${listing.gender} ${listing.age} ${listing.level} scrimmage ${where} on ${listing.date}. Connect through ScrimmApp to book the match.`;
 
   return pageMetadata({ title, description, path: `/listings/${id}` });
@@ -61,7 +63,7 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
                 eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
                 location: {
                   "@type": "Place",
-                  name: listing.location === LOCATION_TBD_VALUE ? "Southern California (field TBD)" : listing.location,
+                  name: hasNoField(listing) ? `${listing.homeCity ?? "Southern California"} (field TBD)` : listing.location,
                 },
                 sport: "Soccer",
                 url: `${siteUrl}/listings/${listing.id}`,

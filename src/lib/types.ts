@@ -25,6 +25,7 @@ export interface Listing {
   time: TimeWindow;
   location: string;
   fieldNumber?: string;
+  homeCity?: string;
   isHosting: boolean;
   hasRef: boolean;
   refFee: RefFee;
@@ -32,6 +33,8 @@ export interface Listing {
   hydrationStation: boolean;
   canopiesForOpponent: boolean;
   isRecorded: boolean;
+  lightsAvailable: boolean;
+  athleticTrainer: boolean;
   homeColor?: string;
   awayColor?: string;
   notes?: string;

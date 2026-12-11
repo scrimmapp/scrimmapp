@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CoachStars } from "@/components/board/coach-stars";
 import { ShareMenu } from "@/components/board/share-menu";
-import { LOCATION_TBD_VALUE } from "@/lib/taxonomy";
+import { hasNoField } from "@/lib/listing-place";
 import { Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ConnectDialog } from "@/components/board/connect-dialog";
@@ -163,11 +163,14 @@ export function ListingDetail({
             {listing.awayColor && <Stat label="Away uniform" value={listing.awayColor} />}
           </div>
 
-          {(listing.hydrationStation || listing.canopiesForOpponent || listing.isRecorded) && (
+          {(listing.hydrationStation || listing.canopiesForOpponent || listing.isRecorded || listing.lightsAvailable || listing.athleticTrainer || listing.hasFieldFee) && (
             <div className="flex flex-wrap gap-1.5">
+              {listing.hasFieldFee && <Badge tone="muted">Field rental fee share</Badge>}
               {listing.hydrationStation && <Badge tone="muted">Hydration station</Badge>}
               {listing.canopiesForOpponent && <Badge tone="muted">Canopies for opponent</Badge>}
               {listing.isRecorded && <Badge tone="muted">Game recorded</Badge>}
+              {listing.lightsAvailable && <Badge tone="muted">Lights available</Badge>}
+              {listing.athleticTrainer && <Badge tone="muted">Athletic trainer on-site</Badge>}
             </div>
           )}
 
@@ -179,8 +182,13 @@ export function ListingDetail({
 
           <div className="space-y-1 rounded-card border border-rule bg-paper p-2.5">
             <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted">Venue & navigation</h4>
-            {listing.location === LOCATION_TBD_VALUE ? (
-              <p className="text-[13px] font-bold text-warn">Field not secured yet, TBD</p>
+            {hasNoField(listing) ? (
+              <>
+                <p className="text-[13px] font-bold text-warn">
+                  {listing.isHosting ? "Field not secured yet, TBD" : "Away team: looking for an opponent with a field"}
+                </p>
+                {listing.homeCity && <p className="text-[12px] font-semibold text-ink-2">Based in {listing.homeCity}</p>}
+              </>
             ) : (
               <>
                 <p className="text-[13px] font-bold text-ink">{listing.location}</p>

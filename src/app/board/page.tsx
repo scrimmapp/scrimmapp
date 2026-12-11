@@ -5,8 +5,8 @@ import { BoardSection } from "@/components/board/board-section";
 import { ScrollCue } from "@/components/board/scroll-cue";
 import { OnboardingNudge } from "@/components/board/onboarding-nudge";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { listOpenListingsWithCoach, countTeamsForProfile } from "@/db/queries";
-import { listingToDisplay } from "@/db/mappers";
+import { listOpenListingsWithCoach, listTeamsForProfile, getProfileById } from "@/db/queries";
+import { genderToDisplay, levelToDisplay, listingToDisplay } from "@/db/mappers";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -26,7 +26,17 @@ export async function BoardPageContent() {
   const { data: { user } } = await supabase.auth.getUser();
   const rows = await listOpenListingsWithCoach();
   const initialListings = rows.map((r) => listingToDisplay(r.listing, r));
-  const teamCount = user ? await countTeamsForProfile(user.id) : 0;
+  const [teamRows, profile] = user ? await Promise.all([listTeamsForProfile(user.id), getProfileById(user.id)]) : [[], null];
+  const teamCount = teamRows.length;
+  const teams = teamRows.map((t) => ({
+    id: t.id,
+    teamName: t.teamName,
+    level: levelToDisplay(t.level),
+    gender: genderToDisplay(t.gender),
+    ageGroup: t.ageGroup,
+    subLevel: t.subLevel,
+    homeCity: t.homeCity,
+  }));
 
   return (
     <div className="w-full">
@@ -34,7 +44,7 @@ export async function BoardPageContent() {
         <div className="mx-auto w-full max-w-6xl space-y-3">
           {user && teamCount === 0 && <OnboardingNudge />}
           <AnimatedHero />
-          <PostListingForm isLoggedIn={!!user} />
+          <PostListingForm isLoggedIn={!!user} teams={teams} profileCity={profile?.city} />
           <div id="post-form-bottom" className="h-px" />
         </div>
         <ScrollCue targetId="scrimmage-board" watchId="post-form-bottom" />
