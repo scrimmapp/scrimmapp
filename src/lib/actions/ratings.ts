@@ -5,7 +5,9 @@ import { eq, sql } from "drizzle-orm";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { db } from "@/db/client";
 import { connections, listings, profiles, ratings } from "@/db/schema";
-import { MAX_LEN } from "@/lib/limits";
+import { isRateLimited, MAX_LEN } from "@/lib/limits";
+import { sendRatingContestEmail } from "@/lib/email/rating-contest-notification";
+import { CONTEST_REASONS, type ContestReason } from "@/lib/rating-contest";
 
 // Shared setup for both rating directions: resolve who the rater is rating, and confirm the
 // match is actually completed and the two of them are the confirmed owner/opponent pair for it.
@@ -168,4 +170,71 @@ export async function submitHostRatingAction(
     },
     input.comment,
   );
+}
+
+// "Contest / Report Rating" per Javi Dec 2026 (OfferUp-style): only the coach who received a
+// rating can contest it, once. It's flagged on the row and emailed to info@scrimmapp.com for
+// a manual review; nothing changes on the score until that review.
+export async function contestRatingAction(
+  ratingId: string,
+  reason: ContestReason,
+  note?: string,
+): Promise<{ error?: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "You need to be signed in." };
+
+  if (!Object.hasOwn(CONTEST_REASONS, reason)) return { error: "Please pick a reason." };
+  const trimmedNote = note?.trim() || null;
+  if ((trimmedNote?.length ?? 0) > MAX_LEN.comment) return { error: `Details can be up to ${MAX_LEN.comment} characters.` };
+  if (await isRateLimited("rating-contest", 5, 60 * 60 * 1000, user.id)) {
+    return { error: "You've sent several reports recently. Please try again later." };
+  }
+
+  const [rating] = await db
+    .select({
+      id: ratings.id,
+      rateeId: ratings.rateeId,
+      raterId: ratings.raterId,
+      stars: ratings.stars,
+      contestedAt: ratings.contestedAt,
+      connectionId: ratings.connectionId,
+    })
+    .from(ratings)
+    .where(eq(ratings.id, ratingId))
+    .limit(1);
+  if (!rating || rating.rateeId !== user.id) return { error: "You can only contest ratings you received." };
+  if (rating.contestedAt) return { error: "You've already reported this rating. We're reviewing it." };
+
+  await db
+    .update(ratings)
+    .set({ contestedAt: new Date(), contestReason: reason, contestNote: trimmedNote })
+    .where(eq(ratings.id, ratingId));
+
+  const [rated, rater, match] = await Promise.all([
+    db.select().from(profiles).where(eq(profiles.id, rating.rateeId)).then((r) => r[0]),
+    db.select().from(profiles).where(eq(profiles.id, rating.raterId)).then((r) => r[0]),
+    db
+      .select({ teamName: listings.teamName, matchDate: listings.matchDate })
+      .from(connections)
+      .innerJoin(listings, eq(listings.id, connections.listingId))
+      .where(eq(connections.id, rating.connectionId))
+      .then((r) => r[0]),
+  ]);
+
+  await sendRatingContestEmail({
+    ratingId,
+    reasonLabel: CONTEST_REASONS[reason],
+    note: trimmedNote,
+    stars: rating.stars,
+    ratedCoach: rated?.coachName ?? "Unknown",
+    ratedEmail: rated?.contactEmail ?? "unknown",
+    raterCoach: rater?.coachName ?? "Unknown",
+    raterTeam: rater?.teamName ?? "Unknown",
+    listingTeamName: match?.teamName ?? "Unknown",
+    matchDate: match?.matchDate ?? "unknown date",
+  });
+
+  revalidatePath("/profile");
+  return {};
 }

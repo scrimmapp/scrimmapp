@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { updateListingAction } from "@/lib/actions/listings";
 import {
   ageGroupsFor,
-  competitivePreferenceOptions,
   LOCATION_TBD_VALUE,
   OTHER_SUB_LEVEL,
   refFeeOptions,
@@ -105,16 +104,6 @@ export function EditListingDialog({
               <option value="High School">High School Program</option>
               <option value="Rec">Recreational / AYSO</option>
               <option value="Futsal">Futsal</option>
-            </Select>
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-          <Field label="Competitive level preference" htmlFor="edit-competitivePreference">
-            <Select id="edit-competitivePreference" name="competitivePreference" defaultValue={listing.competitivePreference}>
-              {competitivePreferenceOptions.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
             </Select>
           </Field>
         </div>

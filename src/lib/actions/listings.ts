@@ -12,12 +12,11 @@ import {
   refFeeToDb,
   timeWindowToDb,
   travelRadiusToDb,
-  competitivePreferenceToDb,
 } from "@/db/mappers";
-import type { CompetitivePreference, Gender, Level, RefFee, TimeWindow, TravelRadius } from "@/lib/types";
+import type { Gender, Level, RefFee, TimeWindow, TravelRadius } from "@/lib/types";
 import type { cancellationReasonEnum } from "@/db/schema/enums";
 import { containsProfanity } from "@/lib/moderation/profanity-filter";
-import { sendRatingReminderEmail } from "@/lib/email/rating-reminder-notification";
+import { sendMatchConfirmedEmail } from "@/lib/email/match-confirmed-notification";
 import { isRateLimited, MAX_LEN, tooLong } from "@/lib/limits";
 
 function readListingText(formData: FormData) {
@@ -81,7 +80,8 @@ export async function createListingAction(formData: FormData): Promise<{ error?:
     ageGroup: String(formData.get("age")),
     level: levelToDb(formData.get("level") as Level),
     subLevel,
-    competitivePreference: competitivePreferenceToDb(formData.get("competitivePreference") as CompetitivePreference),
+    // "Looking for" was removed from the posting flow per Javi Dec 2026, so new listings take
+    // the column default ("similar") and edits leave an older listing's value untouched.
     matchDate: date,
     timeWindow: timeWindowToDb(formData.get("time") as TimeWindow),
     venueId: null,
@@ -129,7 +129,6 @@ export async function updateListingAction(id: string, formData: FormData): Promi
       ageGroup: String(formData.get("age")),
       level: levelToDb(formData.get("level") as Level),
       subLevel,
-      competitivePreference: competitivePreferenceToDb(formData.get("competitivePreference") as CompetitivePreference),
       matchDate: date,
       timeWindow: timeWindowToDb(formData.get("time") as TimeWindow),
       locationText: location,
@@ -208,51 +207,76 @@ export async function confirmListingMatchAction(id: string, opponentProfileId: s
   return {};
 }
 
-export async function completeListingAction(id: string): Promise<{ error?: string }> {
+// Two-sided closing, per Javi Dec 2026: the host picks who they actually played (any coach who
+// messaged them about the post, or the already-confirmed opponent), the post closes as
+// completed, and the host's rating screen opens right away in the UI. The opponent gets an
+// email plus the in-app pending-rating prompt to rate back.
+export async function closeListingAction(
+  id: string,
+  opponentProfileId: string,
+): Promise<{ error?: string; connectionId?: string; opponentTeamName?: string }> {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "You need to be signed in." };
 
   const existing = await getListingById(id);
   if (!existing) return { error: "That listing no longer exists." };
-  if (existing.ownerId !== user.id) return { error: "You can only complete your own listings." };
-  if (existing.status !== "matched") return { error: "Only a confirmed match can be marked completed." };
+  if (existing.ownerId !== user.id) return { error: "You can only close your own listings." };
+  if (existing.status !== "open" && existing.status !== "matched") {
+    return { error: "This listing is already closed." };
+  }
+  if (opponentProfileId === user.id) return { error: "Pick the coach you played against." };
 
-  await db.update(listings).set({ status: "completed" }).where(eq(listings.id, id));
+  const connection = await getConnectionForListingAndProfiles(id, user.id, opponentProfileId);
+  if (!connection) return { error: "You can only pick a coach who has contacted you about this listing." };
 
-  // Best-effort: prompts both coaches to rate the match now that it's playable-history, not
-  // just an open listing. Never blocks completion (sendRatingReminderEmail never throws).
-  if (existing.matchedProfileId) {
-    const [ownerProfile, opponentProfile, connection] = await Promise.all([
-      getProfileById(existing.ownerId),
-      getProfileById(existing.matchedProfileId),
-      getConnectionForListingAndProfiles(id, existing.ownerId, existing.matchedProfileId),
-    ]);
-    if (ownerProfile && opponentProfile && connection) {
-      await Promise.all([
-        sendRatingReminderEmail({
-          to: ownerProfile.contactEmail,
-          recipientCoachName: ownerProfile.coachName,
-          otherTeamName: opponentProfile.teamName,
-          listingTeamName: existing.teamName,
-          connectionId: connection.id,
-          actionPath: "/posts",
-        }),
-        sendRatingReminderEmail({
-          to: opponentProfile.contactEmail,
-          recipientCoachName: opponentProfile.coachName,
-          otherTeamName: ownerProfile.teamName,
-          listingTeamName: existing.teamName,
-          connectionId: connection.id,
-          actionPath: `/inbox/${connection.id}`,
-        }),
-      ]);
-    }
+  await db
+    .update(listings)
+    .set({ status: "completed", matchedProfileId: opponentProfileId })
+    .where(eq(listings.id, id));
+
+  const [ownerProfile, opponentProfile] = await Promise.all([
+    getProfileById(user.id),
+    getProfileById(opponentProfileId),
+  ]);
+  // Best-effort: never blocks closing (sendMatchConfirmedEmail never throws).
+  if (ownerProfile && opponentProfile) {
+    await sendMatchConfirmedEmail({
+      to: opponentProfile.contactEmail,
+      recipientCoachName: opponentProfile.coachName,
+      hostCoachName: ownerProfile.coachName,
+      hostTeamName: existing.teamName,
+      connectionId: connection.id,
+    });
   }
 
   revalidatePath("/board");
   revalidatePath("/posts");
   revalidatePath("/inbox");
   revalidatePath(`/listings/${id}`);
+  revalidatePath("/calendar");
+  return { connectionId: connection.id, opponentTeamName: opponentProfile?.teamName };
+}
+
+// The opponent's side of two-sided closing: when the pending-rating prompt shows that someone
+// confirmed a scrimmage with them, they can close their own matching post in one tap. It's
+// closed as completed without a matched opponent, so it doesn't create a second rating for
+// the same game (the rating lives on the host's post).
+export async function closeOwnListingAsPlayedAction(id: string): Promise<{ error?: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "You need to be signed in." };
+
+  const existing = await getListingById(id);
+  if (!existing) return { error: "That listing no longer exists." };
+  if (existing.ownerId !== user.id) return { error: "You can only close your own listings." };
+  if (existing.status !== "open") return { error: "This listing is already closed." };
+
+  await db.update(listings).set({ status: "completed", matchedProfileId: null }).where(eq(listings.id, id));
+
+  revalidatePath("/board");
+  revalidatePath("/posts");
+  revalidatePath(`/listings/${id}`);
+  revalidatePath("/calendar");
   return {};
 }

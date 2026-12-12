@@ -8,14 +8,15 @@ import { EditListingDialog } from "@/components/board/edit-listing-dialog";
 import { CancelListingDialog } from "@/components/board/cancel-listing-dialog";
 import { ConfirmMatchDialog, type Inquirer } from "@/components/posts/confirm-match-dialog";
 import { RateOpponentDialog } from "@/components/posts/rate-opponent-dialog";
-import { completeListingAction } from "@/lib/actions/listings";
+import { CloseListingDialog } from "@/components/posts/close-listing-dialog";
 import { formatDate } from "@/lib/format";
-import { useRouter } from "next/navigation";
 import type { Listing } from "@/lib/types";
 
 export interface PostItem {
   listing: Listing;
   inquirers: Inquirer[];
+  // The confirmed opponent on a matched post: the only choice when closing it.
+  opponent?: Inquirer;
   opponentTeamName?: string;
   connectionId?: string;
   alreadyRated?: boolean;
@@ -36,21 +37,14 @@ const statusTone: Record<Listing["status"], "pitch" | "gold" | "muted" | "crit">
 };
 
 function PostCard({ item }: { item: PostItem }) {
-  const router = useRouter();
   const { listing } = item;
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [rating, setRating] = useState(false);
-  const [completing, setCompleting] = useState(false);
-
-  async function handleComplete() {
-    if (completing) return;
-    setCompleting(true);
-    await completeListingAction(listing.id);
-    setCompleting(false);
-    router.refresh();
-  }
+  const [closing, setClosing] = useState(false);
+  // Set right after closing (rating opens immediately), or from the Rate Opponent button.
+  const [rateTarget, setRateTarget] = useState<{ connectionId: string; opponentTeamName: string } | null>(null);
+  const closeChoices = listing.status === "matched" ? (item.opponent ? [item.opponent] : []) : item.inquirers;
 
   return (
     <Card className="p-3">
@@ -84,6 +78,9 @@ function PostCard({ item }: { item: PostItem }) {
             <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>
               Confirm Match
             </Button>
+            <Button variant="accent" size="sm" onClick={() => setClosing(true)}>
+              Close &amp; Rate
+            </Button>
             <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>
               Cancel
             </Button>
@@ -94,8 +91,8 @@ function PostCard({ item }: { item: PostItem }) {
             <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
               Edit
             </Button>
-            <Button variant="accent" size="sm" onClick={handleComplete} disabled={completing}>
-              {completing ? "Marking…" : "Mark Completed"}
+            <Button variant="accent" size="sm" onClick={() => setClosing(true)}>
+              Close &amp; Rate
             </Button>
             <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>
               Cancel
@@ -103,7 +100,13 @@ function PostCard({ item }: { item: PostItem }) {
           </>
         )}
         {listing.status === "completed" && item.connectionId && !item.alreadyRated && (
-          <Button variant="accent" size="sm" onClick={() => setRating(true)}>
+          <Button
+            variant="accent"
+            size="sm"
+            onClick={() =>
+              setRateTarget({ connectionId: item.connectionId!, opponentTeamName: item.opponentTeamName ?? "your opponent" })
+            }
+          >
             Rate Opponent
           </Button>
         )}
@@ -120,12 +123,23 @@ function PostCard({ item }: { item: PostItem }) {
         open={confirming}
         onClose={() => setConfirming(false)}
       />
-      {item.connectionId && (
+      <CloseListingDialog
+        listingId={listing.id}
+        inquirers={closeChoices}
+        open={closing}
+        onClose={() => setClosing(false)}
+        onClosed={(target) => {
+          setClosing(false);
+          setRateTarget(target);
+        }}
+      />
+      {rateTarget && (
         <RateOpponentDialog
-          connectionId={item.connectionId}
-          opponentTeamName={item.opponentTeamName ?? "your opponent"}
-          open={rating}
-          onClose={() => setRating(false)}
+          key={rateTarget.connectionId}
+          connectionId={rateTarget.connectionId}
+          opponentTeamName={rateTarget.opponentTeamName}
+          open
+          onClose={() => setRateTarget(null)}
         />
       )}
     </Card>

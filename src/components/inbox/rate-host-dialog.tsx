@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { StarInput, LowRatingCheck, LOW_RATING_MAX } from "@/components/ratings/star-input";
 import { submitHostRatingAction } from "@/lib/actions/ratings";
 
 // A faster, tap-through checklist than the owner-side rating: per Javi, the visiting coach
@@ -43,10 +44,15 @@ export function RateHostDialog({
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [checkingLow, setCheckingLow] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (saving) return;
+    if (stars <= LOW_RATING_MAX && !checkingLow) {
+      setCheckingLow(true);
+      return;
+    }
     setSaving(true);
     setError(null);
     const result = await submitHostRatingAction(connectionId, {
@@ -74,22 +80,13 @@ export function RateHostDialog({
       <form onSubmit={handleSubmit} className="space-y-3">
         {error && <p className="text-[12px] font-semibold text-crit">{error}</p>}
 
-        <div>
-          <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Overall rating</p>
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setStars(n)}
-                className={`text-2xl leading-none ${n <= stars ? "text-gold" : "text-rule-2"}`}
-                aria-label={`${n} star${n === 1 ? "" : "s"}`}
-              >
-                ★
-              </button>
-            ))}
-          </div>
-        </div>
+        <StarInput
+          value={stars}
+          onChange={(n) => {
+            setStars(n);
+            setCheckingLow(false);
+          }}
+        />
 
         <div className="space-y-1.5">
           {checklistItems.map((item) => (
@@ -136,9 +133,13 @@ export function RateHostDialog({
           <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Anything else worth noting?" />
         </div>
 
-        <Button type="submit" variant="accent" className="w-full" disabled={saving}>
-          {saving ? "Submitting…" : "Submit Rating"}
-        </Button>
+        {checkingLow ? (
+          <LowRatingCheck stars={stars} teamName={hostTeamName} saving={saving} onChange={() => setCheckingLow(false)} />
+        ) : (
+          <Button type="submit" variant="accent" className="w-full" disabled={saving}>
+            {saving ? "Submitting…" : "Submit Rating"}
+          </Button>
+        )}
       </form>
     </Dialog>
   );

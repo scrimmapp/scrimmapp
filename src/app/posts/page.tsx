@@ -44,6 +44,16 @@ export default async function PostsPage() {
         return {
           listing,
           inquirers: [],
+          opponent:
+            opponent && connection
+              ? {
+                  connectionId: connection.id,
+                  profileId: opponent.id,
+                  teamName: opponent.teamName,
+                  coachName: opponent.coachName,
+                  city: opponent.city,
+                }
+              : undefined,
           opponentTeamName: opponent?.teamName,
           connectionId: connection?.id,
           alreadyRated,

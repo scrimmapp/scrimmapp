@@ -43,7 +43,7 @@ export function ReplyForm({ connectionId }: { connectionId: string }) {
             type="button"
             disabled={sending}
             onClick={() => handleSend(q)}
-            className="rounded-pill border border-rule-2 bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-ink-2 transition-colors hover:border-pitch/40 hover:text-ink disabled:pointer-events-none disabled:opacity-50"
+            className="rounded-pill border border-rule-2 bg-surface-2 px-3 py-1.5 text-[13px] font-semibold text-ink-2 transition-colors hover:border-pitch/40 hover:text-ink disabled:pointer-events-none disabled:opacity-50"
           >
             {q}
           </button>

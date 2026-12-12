@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { createListingAction } from "@/lib/actions/listings";
 import {
   ageGroupsFor,
-  competitivePreferenceOptions,
   LOCATION_TBD_VALUE,
   OTHER_SUB_LEVEL,
   refFeeOptions,
@@ -119,7 +118,6 @@ export function PostListingForm({
   const [datePick, setDatePick] = useState<DatePick>("thisSat");
   const [time, setTime] = useState<TimeWindow>("Morning");
   const [refFee, setRefFee] = useState<RefFee>("50/50 Split");
-  const [competitivePreference, setCompetitivePreference] = useState("Similar");
   const [justPosted, setJustPosted] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -221,7 +219,6 @@ export function PostListingForm({
     setDatePick("thisSat");
     setTime("Morning");
     setRefFee("50/50 Split");
-    setCompetitivePreference("Similar");
     setTimeout(() => setJustPosted(null), 5000);
   }
 
@@ -443,16 +440,6 @@ export function PostListingForm({
 
         <div className={cn("space-y-3", step !== 2 && "hidden")}>
           <p className="text-center text-[12px] text-muted">All optional. Extra details help the other coach say yes faster.</p>
-
-          <Section title="Looking for">
-            <input type="hidden" name="competitivePreference" value={competitivePreference} />
-            <PillGroup
-              options={competitivePreferenceOptions.map((c) => ({ value: c, label: `${c} opponent` }))}
-              value={competitivePreference}
-              onChange={setCompetitivePreference}
-              columns={3}
-            />
-          </Section>
 
           <Section title="Uniforms">
             <div className="grid grid-cols-2 gap-2.5">

@@ -29,6 +29,10 @@ export const ratings = pgTable(
     evenlyMatchedTier: boolean("evenly_matched_tier"),
     wouldTravelAgain: boolean("would_travel_again"),
     comment: text("comment"),
+    // Set once when the rated coach contests the rating (see contestRatingAction).
+    contestedAt: timestamp("contested_at", { withTimezone: true }),
+    contestReason: text("contest_reason"),
+    contestNote: text("contest_note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

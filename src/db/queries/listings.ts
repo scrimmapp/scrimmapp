@@ -64,3 +64,13 @@ export async function countListingsForProfile(profileId: string) {
 export function listOwnedListings(profileId: string) {
   return db.select().from(listings).where(eq(listings.ownerId, profileId)).orderBy(desc(listings.createdAt));
 }
+
+// A coach's still-open posts, for the pending-rating prompt's "close your matching post too"
+// step (Javi Dec 2026).
+export function listOpenPostsForOwner(profileId: string) {
+  return db
+    .select({ id: listings.id, teamName: listings.teamName, matchDate: listings.matchDate })
+    .from(listings)
+    .where(and(eq(listings.ownerId, profileId), eq(listings.status, "open")))
+    .orderBy(listings.matchDate);
+}
