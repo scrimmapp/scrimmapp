@@ -58,7 +58,7 @@ export function LowRatingCheck({
           Change rating
         </Button>
         <Button type="submit" variant="danger" className="flex-1" disabled={saving}>
-          {saving ? "Submitting…" : `Yes, submit ${stars} star${stars === 1 ? "" : "s"}`}
+          {saving ? "Submitting…" : "Yes, submit"}
         </Button>
       </div>
     </div>

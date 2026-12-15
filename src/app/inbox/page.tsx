@@ -36,7 +36,7 @@ export default async function InboxPage() {
       {/* Two-sided closing notice, per Javi Dec 2026: no pending rating should go unnoticed. */}
       {pendingRatings.map((p) => (
         <Link key={p.connectionId} href={p.isOwner ? "/posts" : `/inbox/${p.connectionId}`} className="block">
-          <Card className="border-l-4 border-l-gold bg-gold/10 p-3 transition-colors hover:bg-gold/15">
+          <div className="rounded-card border border-l-4 border-rule border-l-gold bg-gold-bg p-3 shadow-sm transition-[filter] hover:brightness-95">
             <p className="text-base font-bold text-ink">
               {p.isOwner
                 ? `Rate your scrimmage with ${p.otherTeamName}`
@@ -46,7 +46,7 @@ export default async function InboxPage() {
               {p.isOwner ? "Tap here to rate your opponent." : "Tap here to close your listing and rate your opponent."}{" "}
               <span className="text-muted">({formatDate(p.matchDate)})</span>
             </p>
-          </Card>
+          </div>
         </Link>
       ))}
 
